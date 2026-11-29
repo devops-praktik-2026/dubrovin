@@ -36,3 +36,8 @@ id_rsa*
 .vscode/
 .DS_Store
 infra/ansible/inventory.ini
+
+# Личные параметры стенда: в них могут быть пароли
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
