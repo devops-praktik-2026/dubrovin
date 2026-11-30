@@ -1,0 +1,53 @@
+# Сборка релиза. Запускается только при отправке метки вида v0.1.0.
+# Собирает wheel сервиса orders и публикует его в GitHub Releases
+# вместе с файлом контрольных сумм SHA256SUMS.
+
+name: Релиз
+
+on:
+  push:
+    tags: ["v*"]
+
+# Право создавать релизы и прикреплять к ним файлы.
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Сборка пакета
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Проверить номер версии
+        run: |
+          python - <<'PY'
+          import os, tomllib
+          from pathlib import Path
+          config = Path("services/orders/pyproject.toml")
+          version = tomllib.loads(config.read_text())["project"]["version"]
+          assert os.environ["GITHUB_REF_NAME"] == f"v{version}"
+          PY
+
+      - name: Собрать пакет
+        run: |
+          python -m pip install build
+          python -m build --wheel --outdir dist services/orders
+
+      - name: Посчитать контрольные суммы
+        run: |
+          cd dist
+          sha256sum *.whl > SHA256SUMS
+
+      - name: Опубликовать релиз
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/*.whl dist/SHA256SUMS \
+            --title "$GITHUB_REF_NAME" \
+            --notes "Пакет orders версии $GITHUB_REF_NAME"
