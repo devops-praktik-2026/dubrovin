@@ -4,12 +4,16 @@
     uvicorn orders.main:app --reload --port 8002
 """
 
+from importlib.metadata import version as package_version
+
 from fastapi import FastAPI
 
 from orders.api import router
 from orders.config import settings
 from orders.db import Base, engine
 from orders.schemas import HealthRead
+
+APP_VERSION = package_version("orders")
 
 # Миграций у сервиса заказов ещё нет, поэтому таблицы создаём по моделям
 # прямо при старте приложения: если таблиц нет — SQLAlchemy создаст их сам.
@@ -19,7 +23,7 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI(
     title="Сервис заказов",
     description=("Реализация контракта из docs/orders-api.md. "),
-    version="0.1.0",
+    version=APP_VERSION,
 )
 
 app.include_router(router)
@@ -32,4 +36,4 @@ def health() -> HealthRead:
     Намеренно не обращается к базе данных: этот запрос должен отвечать
     быстро и всегда, иначе им нельзя пользоваться при выкатке.
     """
-    return HealthRead(status="ok", service=settings.service_name)
+    return HealthRead(status="ok", service=settings.service_name, version=APP_VERSION)
